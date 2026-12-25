@@ -1,0 +1,87 @@
+name: Shop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: See What Changed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: List the files
+        run: git ls-files | head -50
+
+  lint:
+    name: Lint
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the syntax
+        run: node --check src/cart.js
+      - name: Look for leftovers
+        run: echo "::warning file=src/cart.js,line=6::discount rounds twice for some amounts"
+
+  unit-tests:
+    name: Unit Tests
+    needs: changes
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the tests
+        run: node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-node-${{ matrix.node }}
+          path: junit.xml
+          retention-days: 90
+
+  package:
+    name: Package
+    needs: [lint, unit-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack the site
+        run: tar czf shop.tgz src package.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shop
+          path: shop.tgz
+          retention-days: 90
+
+  staging:
+    name: Deploy to Staging
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Pretend to deploy
+        run: echo "Nothing is deployed. This is a sample."
+
+  production:
+    name: Deploy to Production
+    needs: staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Pretend to deploy
+        run: echo "Nothing is deployed. This is a sample."

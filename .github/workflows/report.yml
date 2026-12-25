@@ -1,0 +1,42 @@
+name: Sales Report
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      period:
+        description: Which days to count
+        type: choice
+        options: [day, week, month]
+        default: week
+      detailed:
+        description: Add a page for each product
+        type: boolean
+        default: false
+      note:
+        description: A line for the top of the report
+        type: string
+        required: false
+      seconds:
+        description: How long it takes
+        type: number
+        default: 5
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Make the Report
+    runs-on: ubuntu-latest
+    env:
+      PERIOD: ${{ inputs.period || 'week' }}
+      SECONDS_TO_TAKE: ${{ inputs.seconds || 5 }}
+    steps:
+      - name: Count the sales
+        run: |
+          echo "Counting a $PERIOD"
+          for i in $(seq 1 "$SECONDS_TO_TAKE"); do echo "day $i"; sleep 1; done
+      - name: Write it down
+        run: echo "::notice::A made-up report for a $PERIOD"

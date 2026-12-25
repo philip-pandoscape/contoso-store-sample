@@ -1,0 +1,23 @@
+name: Link Check
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['README.md']
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Check the Links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Follow each link
+        run: |
+          echo "::group::README.md"
+          echo "https://shop.contoso.test/help"
+          echo "::endgroup::"
+          echo "::error file=README.md,line=1::shop.contoso.test/help answers 404"
+          exit 1
